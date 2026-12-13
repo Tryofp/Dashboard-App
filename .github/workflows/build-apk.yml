@@ -85,7 +85,7 @@ jobs:
             "versionName": "2.6.7",
             "apkUrl": "https://github.com/Tryofp/Dashboard-App/releases/download/v2.6.7/app-release.apk",
             "sha256": "$APK_SHA256",
-            "releaseNotes": "Tryo Dashboard 2.6.7 — perbaikan registrasi notifikasi FCM dan pembaruan in-app."
+            "releaseNotes": "Tryo Dashboard 2.6.7 — Map Saved read-only dengan tanggal upload dan edit, serta penyempurnaan Plugin Manager."
           }
           EOF
           CURRENT_SHA="$(gh api repos/Tryofp/Dashboard-App/contents/remote/update.json?ref=dashboard-v2 --jq .sha)"
