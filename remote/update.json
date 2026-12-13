@@ -2,6 +2,6 @@
   "versionCode": 16,
   "versionName": "2.6.7",
   "apkUrl": "https://github.com/Tryofp/Dashboard-App/releases/download/v2.6.7/app-release.apk",
-  "sha256": "21b3472fda13841dbe4b007c3e4efaddda3600e249956260e668b65ae6cb1215",
-  "releaseNotes": "Tryo Dashboard 2.6.7 — perbaikan registrasi notifikasi FCM dan pembaruan in-app."
+  "sha256": "f8ea7724e590b277bf8cb223e0874a487f41185f9dcfe56a9a281224f45662e1",
+  "releaseNotes": "Tryo Dashboard 2.6.7 — Map Saved read-only dengan tanggal upload dan edit, serta penyempurnaan Plugin Manager."
 }
