@@ -265,10 +265,10 @@ object PluginManagerScreen {
             11f, mutedColor, false, dp
         ))
         val editor = item.editorName.ifBlank { "Belum ada riwayat editor" }
-        val editedAt = item.editedAt.ifBlank { item.updatedAt }
+        val editedAt = item.editedAt
         card.addView(text(
             context,
-            if (editedAt.isBlank()) "Terakhir diedit: ${editor} • Tanggal tidak tersedia"
+            if (editedAt.isBlank()) "Terakhir diedit: Belum pernah diedit"
             else "Terakhir diedit: ${editor} • ${formatMapDate(editedAt)}",
             11f, mutedColor, false, dp
         ))
