@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets
 import java.util.concurrent.Executors
 
 object FcmRegistration {
-    private const val ENDPOINT = "https://script.google.com/macros/s/AKfycbxJzU3MiL_o9PjkF4h-prSw-P8vLVfJqGFXM7pFJOPzIzJXaGmu6z6oK0oJl54a6bQy0Q/exec"
+    private const val ENDPOINT = "https://tryo-api-staging.yogafajar723.workers.dev"
     private val executor = Executors.newSingleThreadExecutor()
 
     fun register(context: Context, token: String, callback: (Boolean, String) -> Unit) {
