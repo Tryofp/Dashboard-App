@@ -68,6 +68,74 @@ object PluginManagerScreen {
             panelColor, textColor, mutedColor, dp
         ) { onNavigate("feedback") })
 
+        // Public checkpoint maps are displayed read-only from the existing Waypoint API.
+        val mapHeader = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        mapHeader.addView(text(context, "MAP SAVED", 14f, textColor, true, dp),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        val mapRefreshButton = actionButton(context, "Refresh", dp)
+        mapHeader.addView(mapRefreshButton, LinearLayout.LayoutParams(dp(84), dp(38)))
+        content.addView(mapHeader)
+
+        val mapStatus = text(context, "Memuat Public Map…", 12f, mutedColor, false, dp).apply {
+            setPadding(dp(4), dp(5), dp(4), dp(8))
+        }
+        content.addView(mapStatus)
+        val mapListContainer = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        content.addView(mapListContainer)
+
+        var savedMaps: List<SavedMapEntry> = emptyList()
+        fun renderSavedMaps() {
+            mapListContainer.removeAllViews()
+            val query = search.text?.toString()?.trim()?.lowercase().orEmpty()
+            val filtered = savedMaps.filter { item ->
+                query.isEmpty() || item.mapName.lowercase().contains(query) ||
+                    item.uploaderName.lowercase().contains(query) ||
+                    item.editorName.lowercase().contains(query)
+            }
+            if (filtered.isEmpty()) {
+                mapListContainer.addView(text(
+                    context,
+                    if (savedMaps.isEmpty()) "Belum ada Public Map yang tersedia." else "Map tidak ditemukan.",
+                    13f, mutedColor, false, dp
+                ).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(dp(8), dp(18), dp(8), dp(18))
+                })
+                return
+            }
+            filtered.forEach { item ->
+                mapListContainer.addView(savedMapCard(
+                    context, item, panelColor, textColor, mutedColor, dp
+                ))
+            }
+        }
+
+        fun loadSavedMaps(forceRefresh: Boolean) {
+            mapStatus.text = if (forceRefresh) "Memperbarui Public Map…" else "Memuat Public Map…"
+            mapRefreshButton.isEnabled = false
+            MapSavedRepository.load(forceRefresh) { entries, error ->
+                Handler(Looper.getMainLooper()).post {
+                    mapRefreshButton.isEnabled = true
+                    if (error != null || entries == null) {
+                        mapStatus.text = "Gagal memuat Map Saved: ${error ?: "respons kosong"}"
+                        if (savedMaps.isEmpty()) renderSavedMaps()
+                    } else {
+                        savedMaps = entries
+                        mapStatus.text = "${entries.size} map tersedia • sumber: Waypoint Public Map"
+                        renderSavedMaps()
+                    }
+                }
+            }
+        }
+
+        mapRefreshButton.setOnClickListener { loadSavedMaps(true) }
+        loadSavedMaps(forceRefresh)
+
         val catalogHeader = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -118,7 +186,10 @@ object PluginManagerScreen {
 
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = renderEntries()
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                renderEntries()
+                renderSavedMaps()
+            }
             override fun afterTextChanged(s: Editable?) = Unit
         })
 
@@ -165,6 +236,67 @@ object PluginManagerScreen {
             11f, mutedColor, false, dp
         ).apply { setPadding(dp(4), dp(12), dp(4), dp(12)) })
         return content
+    }
+
+    private fun savedMapCard(
+        context: Context,
+        item: SavedMapEntry,
+        panelColor: Int,
+        textColor: Int,
+        mutedColor: Int,
+        dp: (Int) -> Int
+    ): View {
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(13), dp(11), dp(13), dp(11))
+            background = rounded(panelColor, dp(12))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(8)
+            }
+        }
+        card.addView(text(context, item.mapName, 14f, textColor, true, dp))
+        card.addView(text(
+            context,
+            "${item.totalCp} CP  •  Oleh ${item.uploaderName.ifBlank { "Tidak diketahui" }}",
+            11f, mutedColor, false, dp
+        ))
+        card.addView(text(
+            context, "Upload: ${formatMapDate(item.createdAt)}",
+            11f, mutedColor, false, dp
+        ))
+        val editor = item.editorName.ifBlank { "Belum ada riwayat editor" }
+        val editedAt = item.editedAt.ifBlank { item.updatedAt }
+        card.addView(text(
+            context,
+            if (editedAt.isBlank()) "Terakhir diedit: ${editor} • Tanggal tidak tersedia"
+            else "Terakhir diedit: ${editor} • ${formatMapDate(editedAt)}",
+            11f, mutedColor, false, dp
+        ))
+        return card
+    }
+
+    private fun formatMapDate(value: String): String {
+        if (value.isBlank()) return "Tanggal tidak tersedia"
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd HH:mm:ss"
+        )
+        for (pattern in patterns) {
+            try {
+                val parser = java.text.SimpleDateFormat(pattern, java.util.Locale.US)
+                if (pattern.endsWith("'Z'")) parser.timeZone = java.util.TimeZone.getTimeZone("UTC")
+                val date = parser.parse(value) ?: continue
+                return java.text.SimpleDateFormat(
+                    "dd MMM yyyy, HH:mm", java.util.Locale("id", "ID")
+                ).format(date)
+            } catch (_: Exception) {
+                // Try the next supported timestamp representation.
+            }
+        }
+        return value
     }
 
     private fun pluginCard(
