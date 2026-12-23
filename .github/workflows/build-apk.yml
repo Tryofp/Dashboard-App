@@ -29,8 +29,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - name: Test live Cloudflare staging API
+          node-version: "22"
+      - name: Test live Cloudflare staging API (authenticated read-only smoke tests)
         env:
           STAGING_DASHBOARD_TEST_KEY: ${{ secrets.STAGING_DASHBOARD_TEST_KEY }}
         run: node scripts/staging-smoke.mjs
