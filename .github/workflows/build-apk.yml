@@ -6,6 +6,12 @@ on:
     paths-ignore:
       - "remote/update.json"
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publikasikan APK ke GitHub Release dan aktifkan updater"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -74,7 +80,7 @@ jobs:
           HASH="$(sha256sum "$APK" | awk '{print $1}')"
           echo "sha256=$HASH" >> "$GITHUB_OUTPUT"
       - name: Create or update 2.6.7 Release and updater manifest
-        if: github.ref == 'refs/heads/dashboard-v2'
+        if: github.ref == 'refs/heads/dashboard-v2' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APK_SHA256: ${{ steps.apk.outputs.sha256 }}
