@@ -21,7 +21,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  staging-smoke:
+    if: github.ref == 'refs/heads/dashboard-v2'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Test live Cloudflare staging API
+        env:
+          STAGING_DASHBOARD_TEST_KEY: ${{ secrets.STAGING_DASHBOARD_TEST_KEY }}
+        run: node scripts/staging-smoke.mjs
+
   build:
+    needs: staging-smoke
+    if: ${{ always() && (github.ref != 'refs/heads/dashboard-v2' || needs.staging-smoke.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -79,30 +95,39 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK"
           HASH="$(sha256sum "$APK" | awk '{print $1}')"
           echo "sha256=$HASH" >> "$GITHUB_OUTPUT"
-      - name: Create or update 2.6.7 Release and updater manifest
+          if gh release view v2.6.7 >/dev/null 2>&1; then
+            mkdir -p "$RUNNER_TEMP/previous-release"
+            gh release download v2.6.7 --pattern app-release.apk --dir "$RUNNER_TEMP/previous-release"
+            OLD_CERT="$("$APKSIGNER" verify --print-certs "$RUNNER_TEMP/previous-release/app-release.apk" | awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}')"
+            NEW_CERT="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/certificate SHA-256 digest/ {print $2; exit}')"
+            test -n "$OLD_CERT" && test -n "$NEW_CERT" || { echo "::error::Tidak dapat membaca sertifikat APK lama/baru."; exit 1; }
+            test "$OLD_CERT" = "$NEW_CERT" || { echo "::error::Sertifikat APK baru berbeda dari rilis v2.6.7."; exit 1; }
+            echo "Signing certificate matches v2.6.7."
+          fi
+      - name: Create or update 2.6.8 Release and updater manifest
         if: github.ref == 'refs/heads/dashboard-v2' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APK_SHA256: ${{ steps.apk.outputs.sha256 }}
         run: |
-          if ! gh release view v2.6.7 >/dev/null 2>&1; then
-            gh release create v2.6.7 --title "Tryo Dashboard 2.6.7" --target dashboard-v2 --notes "Tryo Dashboard 2.6.7 — penambahan Map Saved read-only dengan metadata tanggal upload dan edit, serta perbaikan tampilan Plugin Manager."
+          if ! gh release view v2.6.8 >/dev/null 2>&1; then
+            gh release create v2.6.8 --title "Tryo Dashboard 2.6.8" --target dashboard-v2 --notes "Tryo Dashboard 2.6.8 — migrasi koneksi dashboard ke Cloudflare Workers, perbaikan registrasi FCM, dan penyempurnaan kestabilan API."
           fi
-          gh release upload v2.6.7 app/build/outputs/apk/release/app-release.apk --clobber
+          gh release upload v2.6.8 app/build/outputs/apk/release/app-release.apk --clobber
           cat > remote-update.json <<EOF
           {
-            "versionCode": 16,
-            "versionName": "2.6.7",
-            "apkUrl": "https://github.com/Tryofp/Dashboard-App/releases/download/v2.6.7/app-release.apk",
+            "versionCode": 17,
+            "versionName": "2.6.8",
+            "apkUrl": "https://github.com/Tryofp/Dashboard-App/releases/download/v2.6.8/app-release.apk",
             "sha256": "$APK_SHA256",
-            "releaseNotes": "Tryo Dashboard 2.6.7 — Map Saved read-only dengan tanggal upload dan edit, serta penyempurnaan Plugin Manager."
+            "releaseNotes": "Tryo Dashboard 2.6.8 — migrasi koneksi dashboard ke Cloudflare Workers, perbaikan registrasi FCM, dan penyempurnaan kestabilan API."
           }
           EOF
           CURRENT_SHA="$(gh api repos/Tryofp/Dashboard-App/contents/remote/update.json?ref=dashboard-v2 --jq .sha)"
           CONTENT="$(base64 -w 0 remote-update.json)"
           gh api repos/Tryofp/Dashboard-App/contents/remote/update.json \
             -X PUT \
-            -f message="Publish Tryo Dashboard 2.6.7 updater manifest" \
+            -f message="Publish Tryo Dashboard 2.6.8 updater manifest" \
             -f content="$CONTENT" \
             -f sha="$CURRENT_SHA" \
             -f branch="dashboard-v2"
@@ -110,7 +135,7 @@ jobs:
         if: github.ref == 'refs/heads/dashboard-v2'
         uses: actions/upload-artifact@v4
         with:
-          name: tryo-dashboard-release-2.6.7
+          name: tryo-dashboard-release-2.6.8
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
