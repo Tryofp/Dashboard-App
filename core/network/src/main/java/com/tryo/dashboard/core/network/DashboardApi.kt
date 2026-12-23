@@ -94,26 +94,21 @@ object DashboardApi {
                 }
 
                 val code = connection.responseCode
-                val location = connection.getHeaderField("Location")
-                val responseText: String = if (code in 300..399 && !location.isNullOrBlank()) {
-                    connection.disconnect()
-                    connection = (URL(location).openConnection() as HttpURLConnection).apply {
-                        requestMethod = "GET"
-                        connectTimeout = 20000
-                        readTimeout = 25000
-                        setRequestProperty("Accept", "application/json")
-                    }
-                    val followCode = connection.responseCode
-                    val stream = if (followCode in 200..299) connection.inputStream else connection.errorStream
-                    stream?.bufferedReader()?.use { reader -> reader.readText() }.orEmpty()
-                } else {
-                    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-                    stream?.bufferedReader()?.use { reader -> reader.readText() }.orEmpty()
+                if (code in 300..399) {
+                    val location = connection.getHeaderField("Location")
+                    throw IllegalStateException(
+                        if (location.isNullOrBlank()) "Server mengalihkan request (HTTP $code)."
+                        else "Pengalihan request API tidak didukung (HTTP $code)."
+                    )
                 }
-
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val responseText = stream?.bufferedReader()?.use { reader -> reader.readText() }.orEmpty()
                 val json = runCatching { JSONObject(responseText) }.getOrNull()
-                if (json == null) callback(null, "Respons server tidak dapat dibaca (HTTP $code).")
-                else callback(json, null)
+                if (json == null) {
+                    callback(null, "Respons server tidak dapat dibaca (HTTP $code).")
+                } else {
+                    callback(json, null)
+                }
             } catch (error: Exception) {
                 callback(null, error.localizedMessage ?: "Koneksi server gagal.")
             } finally {
