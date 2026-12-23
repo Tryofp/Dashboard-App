@@ -1,7 +1,7 @@
 {
-  "versionCode": 16,
-  "versionName": "2.6.7",
-  "apkUrl": "https://github.com/Tryofp/Dashboard-App/releases/download/v2.6.7/app-release.apk",
-  "sha256": "50fff4dbcad7814e634ce08057f693b33b79b842877e5e6f154174b25e78e93d",
-  "releaseNotes": "Tryo Dashboard 2.6.7 — Map Saved read-only dengan tanggal upload dan edit, serta penyempurnaan Plugin Manager."
+  "versionCode": 17,
+  "versionName": "2.6.8",
+  "apkUrl": "https://github.com/Tryofp/Dashboard-App/releases/download/v2.6.8/app-release.apk",
+  "sha256": "e199bdb65def14b0a86ce5508159855dcc6bf1b6bb9bf31011055d0e32f84e49",
+  "releaseNotes": "Tryo Dashboard 2.6.8 — migrasi koneksi dashboard ke Cloudflare Workers, perbaikan registrasi FCM, dan penyempurnaan kestabilan API."
 }
