@@ -84,9 +84,11 @@ assert.equal(modules.backend?.endpoint, BASE);
 console.log("PASS remote module manifest points to staging Worker");
 
 const dashboardKey = (process.env.STAGING_DASHBOARD_TEST_KEY || "").trim();
-if (!dashboardKey) {
-  console.log("SKIP authenticated Dashboard read tests: STAGING_DASHBOARD_TEST_KEY is not configured.");
-} else {
+assert.ok(
+  dashboardKey.length >= 40,
+  "GitHub Actions secret STAGING_DASHBOARD_TEST_KEY is required (use the same dashboard access key; do not put it in source code)."
+);
+{
   const auth = await post({ Type: "DashboardAuth", Key: dashboardKey });
   expectStatus("Dashboard authentication", auth.response.status, 200, auth.body);
   assert.equal(auth.body.status, "success");
