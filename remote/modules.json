@@ -35,9 +35,10 @@
     }
   ],
   "backend": {
-    "type": "apps-script",
+    "type": "cloudflare-workers",
     "database": "firestore",
-    "googleSheets": false
+    "googleSheets": false,
+    "endpoint": "https://tryo-api-staging.yogafajar723.workers.dev"
   },
   "updatePolicy": {
     "remoteConfig": true,
