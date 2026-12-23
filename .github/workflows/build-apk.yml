@@ -37,7 +37,7 @@ jobs:
 
   build:
     needs: staging-smoke
-    if: ${{ always() && (github.ref != 'refs/heads/dashboard-v2' || needs.staging-smoke.result == 'success') }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -107,7 +107,7 @@ jobs:
             echo "Signing certificate matches v2.6.7."
           fi
       - name: Create or update 2.6.8 Release and updater manifest
-        if: github.ref == 'refs/heads/dashboard-v2' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+        if: github.ref == 'refs/heads/dashboard-v2' && needs.staging-smoke.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APK_SHA256: ${{ steps.apk.outputs.sha256 }}
