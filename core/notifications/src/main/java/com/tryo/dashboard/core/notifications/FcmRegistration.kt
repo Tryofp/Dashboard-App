@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets
 import java.util.concurrent.Executors
 
 object FcmRegistration {
-    private const val ENDPOINT = "https://script.google.com/macros/s/AKfycbzGeuYqqiwf0ZJcbevv6ra7gTEAzK0YO9h5g2-pWQB_TG06dbIvFiTdPHJ0w2Uf61kQBw/exec"
+    private const val ENDPOINT = "https://tryo-api-staging.yogafajar723.workers.dev"
     private val executor = Executors.newSingleThreadExecutor()
 
     fun register(context: Context, token: String, callback: (Boolean, String) -> Unit) {
@@ -22,10 +22,7 @@ object FcmRegistration {
                     connectTimeout = 15000
                     readTimeout = 20000
                     doOutput = true
-                    // Apps Script ContentService redirects the response body to
-                    // script.googleusercontent.com after processing the POST.
-                    // Do not follow that redirect: DNS on some Android/HiOS networks
-                    // can fail for the response host even though registration succeeded.
+                    // Cloudflare Worker returns the JSON result directly.
                     instanceFollowRedirects = false
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     setRequestProperty("Accept", "application/json")
@@ -34,20 +31,10 @@ object FcmRegistration {
                 val code = connection.responseCode
                 val stream = if (code in 200..299) connection.inputStream else connection.errorStream
                 val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-                val redirectUrl = connection.getHeaderField("Location")
-                val isAppsScriptRedirect = code in 300..399 &&
-                    runCatching {
-                        val uri = java.net.URI(redirectUrl)
-                        uri.scheme == "https" && uri.host == "script.googleusercontent.com"
-                    }.getOrDefault(false)
-
-                // ContentService's 3xx is expected after doPost has executed.
-                val ok = (code in 200..299 && response.contains("\"status\":\"success\"")) ||
-                    isAppsScriptRedirect
+                val ok = code in 200..299 && response.contains("\"status\":\"success\"")
                 callback(
                     ok,
-                    if (ok && isAppsScriptRedirect) "request accepted by Apps Script"
-                    else if (ok) "registered"
+                    if (ok) "registered"
                     else "HTTP $code: ${response.take(180)}"
                 )
             } catch (error: Exception) {
