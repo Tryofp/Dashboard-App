@@ -13,8 +13,8 @@ android {
         applicationId = "com.tryo.dashboard"
         minSdk = 23
         targetSdk = 35
-        versionCode = 16
-        versionName = "2.6.7"
+        versionCode = 17
+        versionName = "2.6.8"
     }
     signingConfigs {
         if (!releaseKeystorePath.isNullOrBlank()) {
